@@ -186,7 +186,7 @@ async def jsonrpc_handler(request: Request) -> JSONResponse:
     if body.get("jsonrpc") != "2.0":
         return JSONResponse(_rpc_error(rpc_id, -32600, "Invalid JSON-RPC version"))
 
-    if method == "tasks/send":
+    if method in ("message/send", "tasks/send"):
         return JSONResponse(await _handle_tasks_send(rpc_id, params))
     if method == "tasks/get":
         return JSONResponse(_handle_tasks_get(rpc_id, params))
