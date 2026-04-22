@@ -78,6 +78,10 @@ AGENT_CARD = {
     },
     "defaultInputModes": ["text"],
     "defaultOutputModes": ["text"],
+    "authentication": {
+        "schemes": ["apiKey"],
+        "credentials": "Provide your API key in the X-API-Key request header.",
+    },
     "skills": [
         {
             "id": "bike-recommendation",
