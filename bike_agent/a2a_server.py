@@ -131,17 +131,18 @@ def _extract_text(parts: list[dict]) -> str:
     return " ".join(texts).strip()
 
 
-def _make_task(task_id: str, session_id: str, state: str) -> dict:
+def _make_task(task_id: str, context_id: str, state: str) -> dict:
     messages: list[dict] = []
-    for msg in _sessions.get(session_id, []):
+    for msg in _sessions.get(context_id, []):
         a2a_role = "user" if msg["role"] == "user" else "agent"
         messages.append({
+            "messageId": str(uuid.uuid4()),
             "role": a2a_role,
             "parts": [{"type": "text", "text": msg["content"]}],
         })
     return {
         "id": task_id,
-        "sessionId": session_id,
+        "contextId": context_id,
         "status": {"state": state, "timestamp": _now()},
         "messages": messages,
         "artifacts": [],
@@ -209,15 +210,16 @@ async def jsonrpc_handler(request: Request):
 
 async def _handle_message_send(rpc_id: Any, params: dict) -> dict:
     task_id = params.get("id") or str(uuid.uuid4())
-    session_id = params.get("sessionId") or str(uuid.uuid4())
+    # Accept both contextId (current spec) and sessionId (older spec)
+    context_id = params.get("contextId") or params.get("sessionId") or str(uuid.uuid4())
     user_text = _extract_text(params.get("message", {}).get("parts", []))
 
     if not user_text:
         return _rpc_error(rpc_id, -32602, "Message must contain at least one text part")
 
-    if session_id not in _sessions:
-        _sessions[session_id] = []
-    _sessions[session_id].append({"role": "user", "content": user_text})
+    if context_id not in _sessions:
+        _sessions[context_id] = []
+    _sessions[context_id].append({"role": "user", "content": user_text})
 
     try:
         response = await _client.messages.create(
@@ -225,36 +227,35 @@ async def _handle_message_send(rpc_id: Any, params: dict) -> dict:
             max_tokens=1024,
             thinking={"type": "adaptive"},
             system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            messages=_sessions[session_id],
+            messages=_sessions[context_id],
         )
         agent_reply = next((b.text for b in response.content if b.type == "text"), "")
     except Exception as exc:
-        _tasks[task_id] = _make_task(task_id, session_id, "failed")
+        _tasks[task_id] = _make_task(task_id, context_id, "failed")
         return _rpc_error(rpc_id, -32000, f"Agent error: {exc}")
 
-    _sessions[session_id].append({"role": "assistant", "content": agent_reply})
-    task = _make_task(task_id, session_id, "completed")
+    _sessions[context_id].append({"role": "assistant", "content": agent_reply})
+    task = _make_task(task_id, context_id, "completed")
     _tasks[task_id] = task
     return _rpc_result(rpc_id, task)
 
 
 async def _handle_message_stream(rpc_id: Any, params: dict) -> AsyncIterator[str]:
     task_id = params.get("id") or str(uuid.uuid4())
-    session_id = params.get("sessionId") or str(uuid.uuid4())
+    context_id = params.get("contextId") or params.get("sessionId") or str(uuid.uuid4())
     user_text = _extract_text(params.get("message", {}).get("parts", []))
 
     if not user_text:
         yield _sse(_rpc_error(rpc_id, -32602, "Message must contain at least one text part"))
         return
 
-    if session_id not in _sessions:
-        _sessions[session_id] = []
-    _sessions[session_id].append({"role": "user", "content": user_text})
+    if context_id not in _sessions:
+        _sessions[context_id] = []
+    _sessions[context_id].append({"role": "user", "content": user_text})
 
-    # Emit working status
     yield _sse(_rpc_result(rpc_id, {
         "id": task_id,
-        "sessionId": session_id,
+        "contextId": context_id,
         "status": {"state": "working", "timestamp": _now()},
     }))
 
@@ -264,14 +265,13 @@ async def _handle_message_stream(rpc_id: Any, params: dict) -> AsyncIterator[str
             model="claude-opus-4-7",
             max_tokens=1024,
             system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            messages=_sessions[session_id],
+            messages=_sessions[context_id],
         ) as stream:
             async for text in stream.text_stream:
                 collected.append(text)
-                # Emit each text delta as an artifact delta event
                 yield _sse(_rpc_result(rpc_id, {
                     "id": task_id,
-                    "sessionId": session_id,
+                    "contextId": context_id,
                     "status": {"state": "working", "timestamp": _now()},
                     "delta": {"type": "text", "text": text},
                 }))
@@ -280,11 +280,9 @@ async def _handle_message_stream(rpc_id: Any, params: dict) -> AsyncIterator[str
         return
 
     agent_reply = "".join(collected)
-    _sessions[session_id].append({"role": "assistant", "content": agent_reply})
-    task = _make_task(task_id, session_id, "completed")
+    _sessions[context_id].append({"role": "assistant", "content": agent_reply})
+    task = _make_task(task_id, context_id, "completed")
     _tasks[task_id] = task
-
-    # Emit final completed task
     yield _sse(_rpc_result(rpc_id, task))
 
 
