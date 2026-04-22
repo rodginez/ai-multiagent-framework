@@ -117,9 +117,18 @@ def _now() -> str:
 
 
 def _extract_text(parts: list[dict]) -> str:
-    return " ".join(
-        p["text"] for p in parts if p.get("type") == "text" and p.get("text")
-    ).strip()
+    """Extract text from A2A message parts.
+
+    Handles both explicit {"type": "text", "text": "..."} and implicit {"text": "..."}
+    formats, since some clients omit the type field.
+    """
+    texts = []
+    for p in parts:
+        text = p.get("text", "")
+        part_type = p.get("type", "text")  # default to "text" if omitted
+        if text and part_type == "text":
+            texts.append(text)
+    return " ".join(texts).strip()
 
 
 def _make_task(task_id: str, session_id: str, state: str) -> dict:
