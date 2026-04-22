@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mtg-agents": {
+      "command": "/Users/rodrigolara/claudev/code/supervisor-arch/.venv/bin/python",
+      "args": ["/Users/rodrigolara/claudev/code/supervisor-arch/mcp_server.py"]
+    }
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(python3 -m pip install -q -r requirements.txt)",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/python -c ' *)",
+      "Bash(env)",
+      "Bash(python3 -c \"import anthropic; c = anthropic.Anthropic\\(\\); r = c.messages.create\\(model='claude-haiku-4-5', max_tokens=50, messages=[{'role':'user','content':'say hi'}]\\); print\\(r.content[0].text\\)\")",
+      "Bash(.venv/bin/python -c \"import anthropic; c = anthropic.Anthropic\\(\\); r = c.messages.create\\(model='claude-haiku-4-5', max_tokens=50, messages=[{'role':'user','content':'say hi'}]\\); print\\(r.content[0].text\\)\")",
+      "Bash(.venv/bin/python -m py_compile mtg_agents/tools/scryfall.py mtg_agents/tools/commander_spellbook.py mtg_agents/agents/base.py mtg_agents/agents/magic_rules.py mtg_agents/agents/commander_rules.py mtg_agents/agents/card_rules.py mtg_agents/agents/combos.py mtg_agents/supervisor.py main.py)",
+      "Bash(.venv/bin/python -m py_compile mtg_agents/tools/registry.py mtg_agents/agents/agent.py mtg_agents/config_loader.py mtg_agents/supervisor.py main.py)",
+      "Bash(.venv/bin/python main.py)",
+      "Bash(open .env)",
+      "Bash(.venv/bin/python -c \"from dotenv import load_dotenv; load_dotenv\\(\\); import os; key = os.getenv\\('ANTHROPIC_API_KEY', ''\\); print\\('Key found:', bool\\(key\\), '| Length:', len\\(key\\)\\)\")",
+      "Bash(.venv/bin/python -c \"import os; from dotenv import load_dotenv; print\\('cwd:', os.getcwd\\(\\)\\); load_dotenv\\(dotenv_path='.env', override=True\\); key = os.getenv\\('ANTHROPIC_API_KEY', ''\\); print\\('Key found:', bool\\(key\\)\\)\")",
+      "Bash(.venv/bin/python main.py \"Is Thassa's Oracle banned in Commander?\")",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "Bash(.venv/bin/python -c \"import mcp; print\\('mcp version:', mcp.__version__\\)\")",
+      "Bash(.venv/bin/python -c \"from mcp.server.fastmcp import FastMCP; print\\('FastMCP OK'\\)\")",
+      "Bash(.venv/bin/python -m py_compile mcp_server.py)",
+      "mcp__mtg-agents__ask_card",
+      "mcp__mtg-agents__ask_combos",
+      "Bash(pip3 install *)",
+      "Bash(python3 -c \"import fastapi; import uvicorn; print\\('deps ok'\\)\")",
+      "Bash(python3 -m venv /Users/rodrigolara/claudev/code/supervisor-arch/.venv)",
+      "Bash(/Users/rodrigolara/claudev/code/supervisor-arch/.venv/bin/pip install *)",
+      "Bash(.venv/bin/python -c \"import fastapi, uvicorn, anthropic; print\\('all deps ok'\\)\")",
+      "Bash(ANTHROPIC_API_KEY=test .venv/bin/python -c \"from bike_agent.a2a_server import app, AGENT_CARD; print\\('server loads ok'\\); print\\('skills:', [s['id'] for s in AGENT_CARD['skills']]\\)\")",
+      "Bash(railway --version)",
+      "Bash(brew install *)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": [
+    "mtg-agents"
+  ]
+}
